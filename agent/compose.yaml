@@ -8,15 +8,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      gate:
+        condition: service_started
+    networks: [ inside ]
     security_opt: [ "no-new-privileges:true" ] # it can't become an administrator
     cap_drop: [ ALL ]
-    ports:
-      - "127.0.0.1:3000:3000"
     environment:
       CLAUDE_CONFIG_DIR: /home/node/.claude
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
       DISABLE_AUTOUPDATER: "1"
       GOFLAGS: "-buildvcs=false"
       DATABASE_URL: postgres://gametime:local-only@db:5432/gametime?sslmode=disable
+      HTTPS_PROXY: http://gate:3128
+      HTTP_PROXY: http://gate:3128
+      NO_PROXY: localhost,127.0.0.1,db
     volumes:
       - ..:/workspace
       # The agent can read these, but never change them.
@@ -29,9 +34,19 @@ services:
       - modules:/workspace/node_modules
       - claude:/home/node/.claude # keeps you signed in
 
+  gate:
+    # the only one connected to both sides
+    build: ./gate
+    networks: [ inside, outside ]
+    security_opt: [ "no-new-privileges:true" ]
+    cap_drop: [ ALL ]
+    ports:
+      - "127.0.0.1:3000:3000"
+
   db:
     # the agent's own database, separate from yours
     image: postgres:18
+    networks: [ inside ]
     environment:
       POSTGRES_USER: gametime
       POSTGRES_PASSWORD: local-only
@@ -40,6 +55,13 @@ services:
       test: [ "CMD-SHELL", "pg_isready -U gametime" ]
       interval: 2s
       retries: 20
+
+networks:
+  inside:
+    internal: true # no way out
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated # not even to your computer
+  outside:
 
 volumes:
   modules:
