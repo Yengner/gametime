@@ -21,6 +21,11 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
       <h1 className="my-4 text-center text-3xl font-bold tabular-nums">
         {`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}
       </h1>
+      <p className="text-center">
+        <Link href={`/games/${id}/scoring`} className="underline">
+          Scoring plays
+        </Link>
+      </p>
       {groupByQuarter(plays.toReversed()).map((group) => (
         <section key={group.quarter} className="mt-6">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-400">

@@ -1,6 +1,7 @@
 // Builds the app, runs it and asks it for pages. The database must hold 2025_22_SEA_NE:
 // cd worker && go run .
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config";
 import { databaseUrl, listPlays } from "../src/lib/db";
@@ -104,13 +105,73 @@ describe("with the database", () => {
     expect(status).toBe(404);
     expect(body).toContain("Page not found"); // drawn in the browser, from the scripts
   });
+
+  it("links the game page to the scoring page", async () => {
+    const { html } = await get(game);
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${game}/scoring"[^>]*>Scoring plays</a>`));
+  });
+
+  it("lists only the 12 scoring plays, oldest first", async () => {
+    const { status, html } = await get(`${game}/scoring`);
+    expect(status).toBe(200);
+    expect(html).toContain("SEA 29 – 13 NE</h1>");
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${game}"`));
+    const plays = html.match(/<li\b[\s\S]*?<\/li>/g) ?? [];
+    expect(plays).toHaveLength(12);
+    expect(plays[0]).toContain("Quarter 1 · 12:02 · SEA");
+    expect(plays[0]).toContain("J.Myers 33 yard field goal");
+    expect(plays[0]).toContain("SEA 3 – 0 NE");
+    expect(plays[11]).toContain("SEA 29 – 13 NE");
+    expect(html).not.toContain("TWO-POINT CONVERSION ATTEMPT");
+    expect(html).not.toContain("No scores yet.");
+  });
+
+  it("answers 404 for the scoring page of an unknown game", async () => {
+    const { status, body } = await get("/games/nope/scoring");
+    expect(status).toBe(404);
+    expect(body).toContain("Page not found");
+  });
+});
+
+describe("with a game that has no scores", () => {
+  const id = "test_no_scores";
+  const client = new Client({ connectionString: databaseUrl() });
+  const remove = () => client.query("DELETE FROM games WHERE id = $1", [id]); // and its plays
+
+  beforeAll(async () => {
+    await client.connect();
+    await remove(); // in case an earlier run was stopped halfway
+    await client.query(
+      "INSERT INTO games (id, season, week, away, home, played_on) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, 2000, 1, "AAA", "BBB", "2000-01-01"],
+    );
+    await client.query(
+      `INSERT INTO plays (game_id, seq, quarter, clock, to_go, spot, kind, away_score, home_score, description)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, 1, 1, "15:00", 0, "", "", 0, 0, "GAME"],
+    );
+    await start();
+  }, 60_000);
+
+  afterAll(async () => {
+    await stop();
+    await remove();
+    await client.end();
+  });
+
+  it("says there are no scores yet", async () => {
+    const { status, html } = await get(`/games/${id}/scoring`);
+    expect(status).toBe(200);
+    expect(html).toContain("No scores yet.");
+    expect(html).not.toMatch(/<li\b/);
+  });
 });
 
 describe("with the database unreachable", () => {
   beforeAll(() => start({ DATABASE_URL: unreachable }), 60_000);
   afterAll(stop);
 
-  it.each(["/", game])("answers 500 for %s", async (path) => {
+  it.each(["/", game, `${game}/scoring`])("answers 500 for %s", async (path) => {
     expect((await get(path)).status).toBe(500);
   });
 });
