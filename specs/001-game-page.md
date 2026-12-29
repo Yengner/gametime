@@ -4,8 +4,7 @@
 - `/` lists the games in the database, with teams and score. Each links to its game.
 - `/games/[id]` shows the teams, the score and every play, newest first, grouped by quarter.
 - Each play shows the clock, team, down and distance, and description. Plays that changed the score stand out and show the new score.
-- Descriptions don't show the clock or jersey numbers: "(12:02) 5-J.Myers 33 yard field goal" becomes "J.Myers 33 yard field goal".
-- Dark, simple and easy to read on a phone. Use system fonts, not Google Fonts.
+- Descriptions don't repeat the clock or show jersey numbers: "(12:02) 5-J.Myers 33 yard field goal" becomes "J.Myers 33 yard field goal", and "Timeout #1 by SEA at 04:21." becomes "Timeout #1 by SEA."- Dark, simple and easy to read on a phone. Use system fonts, not Google Fonts.
 - The footer credits nflverse, CC BY 4.0, with a link.
 
 ## How
