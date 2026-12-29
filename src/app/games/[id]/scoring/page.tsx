@@ -22,7 +22,7 @@ export default async function ScoringPage({ params }: PageProps<"/games/[id]/sco
         {`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}
       </h1>
       {scoring.size === 0 ? (
-        <p className="text-center text-zinc-400">No scores yet.</p>
+        <p className="text-center text-zinc-400">Nothing here.</p>
       ) : (
         <ol className="space-y-2">
           {plays
