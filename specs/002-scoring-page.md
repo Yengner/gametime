@@ -1,4 +1,4 @@
-# 001: Scoring page
+# 002: Scoring page
 
 ## What
 A page at `/games/[id]/scoring` that lists only the plays that changed the score, oldest first. The game page links to it.
