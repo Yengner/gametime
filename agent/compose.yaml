@@ -1,0 +1,45 @@
+name: gametime-agent
+
+services:
+  agent:
+    build: .
+    init: true
+    command: sleep infinity
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: [ "no-new-privileges:true" ] # it can't become an administrator
+    cap_drop: [ ALL ]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      DISABLE_AUTOUPDATER: "1"
+      GOFLAGS: "-buildvcs=false"
+      DATABASE_URL: postgres://gametime:local-only@db:5432/gametime?sslmode=disable
+    volumes:
+      - ..:/workspace
+      # The agent can read these, but never change them.
+      - ../.git:/workspace/.git:ro
+      - ../specs:/workspace/specs:ro
+      - ../agent:/workspace/agent:ro
+      - ../.claude:/workspace/.claude:ro
+      - ../AGENTS.md:/workspace/AGENTS.md:ro
+      - modules:/workspace/node_modules
+      - claude:/home/node/.claude # keeps you signed in
+
+  db:
+    # the agent's own database, separate from yours
+    image: postgres:18
+    environment:
+      POSTGRES_USER: gametime
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: gametime
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U gametime" ]
+      interval: 2s
+      retries: 20
+
+volumes:
+  modules:
+  claude:
