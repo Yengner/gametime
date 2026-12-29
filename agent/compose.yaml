@@ -21,6 +21,7 @@ services:
       - ..:/workspace
       # The agent can read these, but never change them.
       - ../.git:/workspace/.git:ro
+      - ../.github:/workspace/.github:ro
       - ../specs:/workspace/specs:ro
       - ../agent:/workspace/agent:ro
       - ../.claude:/workspace/.claude:ro
