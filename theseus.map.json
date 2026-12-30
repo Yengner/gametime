@@ -1,0 +1,17 @@
+{
+  "games": {
+    "paths": [
+      "/games/[id]"
+    ]
+  },
+  "home": {
+    "paths": [
+      "/"
+    ]
+  },
+  "scoring": {
+    "paths": [
+      "/games/[id]/scoring"
+    ]
+  }
+}
