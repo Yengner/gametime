@@ -21,9 +21,13 @@ features:
   games:
     entry:
       - "src/app/games/"
+    try:
+      - "/games/2025_22_SEA_NE"
   home:
     entry:
       - "src/app/page.tsx"
   scoring:
     entry:
       - "src/app/games/[id]/scoring/"
+    try:
+      - "/games/2025_22_SEA_NE/scoring"
