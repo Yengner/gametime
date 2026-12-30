@@ -1,6 +1,11 @@
 app: gametime
 health: "/" # answers 200 when the app works
 
+# Only ship commits that are on this branch and passed this check.
+ship:
+  branch: "main"
+  check: "check"
+
 # How imports map to folders.
 aliases:
   "@/": "src/"
