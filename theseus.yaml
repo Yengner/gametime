@@ -1,0 +1,24 @@
+app: gametime
+health: "/" # answers 200 when the app works
+
+# How imports map to folders.
+aliases:
+  "@/": "src/"
+
+run:
+  env_file: ".env.run"
+  args:
+    - DATABASE_URL
+
+# Each feature can be rolled back by itself.
+# To join or rename them: theseus merge <into> <from>...
+features:
+  games:
+    entry:
+      - "src/app/games/"
+  home:
+    entry:
+      - "src/app/page.tsx"
+  scoring:
+    entry:
+      - "src/app/games/[id]/scoring/"
