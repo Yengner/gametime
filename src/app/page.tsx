@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listGames } from "../lib/db";
+import { Scoreboard } from "./scoreboard";
 
 export const dynamic = "force-dynamic"; // ask the database on every visit
 
@@ -7,16 +8,17 @@ export default async function Home() {
   const games = await listGames();
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Games</h1>
-      {games.length === 0 && <p className="text-zinc-400">No games yet.</p>}
-      <ul className="space-y-2">
+      <h1 className="mb-4 font-display text-3xl uppercase tracking-wide">Games</h1>
+      {games.length === 0 && <p className="text-slate-400">No games yet.</p>}
+      <ul className="space-y-3">
         {games.map((game) => (
           <li key={game.id}>
             <Link
               href={`/games/${game.id}`}
-              className="block rounded-lg bg-zinc-900 p-4 text-lg font-semibold tabular-nums hover:bg-zinc-800"
+              className="block rounded-xl border border-slate-800 bg-slate-900 p-5 hover:border-lime-300"
             >
-              {game.away} {game.awayScore} – {game.homeScore} {game.home}
+              <span className="sr-only">{`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}</span>
+              <Scoreboard game={game} />
             </Link>
           </li>
         ))}

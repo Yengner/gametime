@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findGame, listPlays } from "../../../../lib/db";
 import { cleanDescription, quarterName, scoringPlays } from "../../../../lib/plays";
+import { Scoreboard } from "../../../scoreboard";
 
 export const dynamic = "force-dynamic"; // ask the database on every visit
 
@@ -15,25 +16,26 @@ export default async function ScoringPage({ params }: PageProps<"/games/[id]/sco
 
   return (
     <>
-      <Link href={`/games/${id}`} className="text-sm text-zinc-400 underline">
-        Back to game
+      <Link href={`/games/${id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-lime-300">
+        ← Back to game
       </Link>
-      <h1 className="my-4 text-center text-3xl font-bold tabular-nums">
-        {`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}
-      </h1>
+      <h1 className="sr-only">{`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}</h1>
+      <div className="my-3 rounded-xl border border-slate-800 bg-slate-900 p-5">
+        <Scoreboard game={game} />
+      </div>
       {scoring.size === 0 ? (
-        <p className="text-center text-zinc-400">No scores yet.</p>
+        <p className="text-center text-slate-400">No scores yet.</p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="space-y-3">
           {plays
             .filter((play) => scoring.has(play.seq))
             .map((play) => (
-              <li key={play.seq} className="rounded-lg bg-zinc-900 p-3">
-                <p className="text-sm tabular-nums text-zinc-400">
+              <li key={play.seq} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="mb-1 text-xs font-medium tabular-nums text-slate-400">
                   {[quarterName(play.quarter), play.clock, play.team].filter(Boolean).join(" · ")}
                 </p>
-                <p className="break-words">{cleanDescription(play.description)}</p>
-                <p className="mt-1 font-bold tabular-nums text-amber-300">
+                <p className="break-words leading-relaxed">{cleanDescription(play.description)}</p>
+                <p className="mt-2 font-display text-2xl tabular-nums text-amber-300">
                   {`${game.away} ${play.awayScore} – ${play.homeScore} ${game.home}`}
                 </p>
               </li>
