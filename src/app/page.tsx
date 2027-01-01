@@ -1,11 +1,14 @@
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { listGames } from "../lib/db";
 import { Scoreboard } from "./scoreboard";
 
-export const dynamic = "force-dynamic"; // ask the database on every visit
+export const dynamic = "force-dynamic"; // made on every visit: the build has no database
+
+const savedGames = unstable_cache(listGames, ["games"], { revalidate: 10 });
 
 export default async function Home() {
-  const games = await listGames();
+  const games = await savedGames();
   return (
     <>
       <h1 className="mb-4 font-display text-3xl uppercase tracking-wide">Games</h1>

@@ -4,7 +4,12 @@ import { findGame, listPlays } from "../../../lib/db";
 import { cleanDescription, downAndDistance, groupByQuarter, quarterName, scoringPlays } from "../../../lib/plays";
 import { Scoreboard } from "../../scoreboard";
 
-export const dynamic = "force-dynamic"; // ask the database on every visit
+export const revalidate = 10; // many visits within 10 seconds share one saved page
+
+// None at build time, which has no database. Each page is saved when first opened.
+export function generateStaticParams() {
+  return [];
+}
 
 export default async function GamePage({ params }: PageProps<"/games/[id]">) {
   const { id } = await params;
