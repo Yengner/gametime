@@ -221,7 +221,7 @@ describe("with a game that has no scores", () => {
       [id, 2000, 1, "AAA", "BBB", "2000-01-01"],
     );
     await client.query(
-      `INSERT INTO plays (game_id, seq, quarter, clock, to_go, spot, kind, away_score, home_score, description)
+      `INSERT INTO plays (game_id, seq, quarter, clock, to_go, spot, kind, away_score, home_score, details)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [id, 1, 1, "15:00", 0, "", "", 0, 0, "GAME"],
     );

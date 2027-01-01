@@ -41,7 +41,7 @@ export async function findGame(id: string): Promise<Game | undefined> {
 export async function listPlays(gameId: string): Promise<Play[]> {
   const { rows } = await db().query<Play>(
     `SELECT seq, quarter, clock, team, down, to_go AS "toGo",
-       away_score AS "awayScore", home_score AS "homeScore", description
+       away_score AS "awayScore", home_score AS "homeScore", details AS description
      FROM plays WHERE game_id = $1 ORDER BY seq`,
     [gameId],
   );

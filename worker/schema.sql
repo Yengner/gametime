@@ -26,3 +26,10 @@ CREATE TABLE
         happened_at TIMESTAMPTZ,
         PRIMARY KEY (game_id, seq)
     );
+
+-- Call it "details" from now on.
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'plays' AND column_name = 'description') THEN
+        ALTER TABLE plays RENAME COLUMN description TO details;
+    END IF;
+END $$;

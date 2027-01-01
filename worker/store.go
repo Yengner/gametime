@@ -44,7 +44,7 @@ func saveGame(ctx context.Context, db *sql.DB, g *Game) error {
 	for i, p := range g.Plays {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO plays (game_id, seq, quarter, clock, team, down, to_go, spot, kind,
-				away_score, home_score, description, happened_at)
+				away_score, home_score, details, happened_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 			g.ID, i+1, p.Quarter, p.Clock, p.Team, p.Down, p.ToGo, p.Spot, p.Kind,
 			p.AwayScore, p.HomeScore, p.Description, p.At)
