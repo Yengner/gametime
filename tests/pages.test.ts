@@ -1,6 +1,7 @@
 // Builds the app, runs it and asks it for pages. The database must hold 2025_22_SEA_NE:
 // cd worker && go run .
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { readFileSync, rmSync } from "node:fs";
 import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import nextConfig from "../next.config";
@@ -43,8 +44,11 @@ async function get(path: string) {
   const body = await response.text();
   // React puts comments between pieces of text. Drop them, and the scripts.
   const html = body.replace(/<script\b[\s\S]*?<\/script>|<!-- -->/g, "");
-  return { status: response.status, body, html };
+  return { status: response.status, headers: response.headers, body, html };
 }
+
+// The list of games is saved on disk, where it outlives the server and the build.
+const forgetSavedList = () => rmSync(".next/cache/fetch-cache", { recursive: true, force: true });
 
 // The build gets no database, so it fails if a page asks for one while building.
 beforeAll(() => {
@@ -55,7 +59,10 @@ beforeAll(() => {
 }, 180_000);
 
 describe("with the database", () => {
-  beforeAll(() => start(), 60_000);
+  beforeAll(() => {
+    forgetSavedList();
+    return start();
+  }, 60_000);
   afterAll(stop);
 
   it("lists games with their score and a link", async () => {
@@ -150,6 +157,55 @@ describe("with the database", () => {
     expect(status).toBe(404);
     expect(body).toContain("Page not found");
   });
+
+  it.each([game, `${game}/scoring`])("saves %s for 10 seconds", async (path) => {
+    await get(path);
+    const { headers } = await get(path);
+    expect(headers.get("x-nextjs-cache")).toBe("HIT");
+    expect(headers.get("cache-control")).toBe("s-maxage=10, stale-while-revalidate=3590");
+  });
+
+  it("makes the home page on every visit", async () => {
+    const { headers } = await get("/");
+    expect(headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("answers ok on /healthz", async () => {
+    const { status, body } = await get("/healthz");
+    expect(status).toBe(200);
+    expect(body).toBe("ok");
+  });
+});
+
+describe("the saved list of games", () => {
+  const id = "test_saved_list";
+  const client = new Client({ connectionString: databaseUrl() });
+  const remove = () => client.query("DELETE FROM games WHERE id = $1", [id]);
+
+  beforeAll(async () => {
+    await client.connect();
+    await remove(); // in case an earlier run was stopped halfway
+    forgetSavedList();
+    await start();
+  }, 60_000);
+
+  afterAll(async () => {
+    await stop();
+    await remove();
+    await client.end();
+    forgetSavedList();
+  });
+
+  it("is reused for 10 seconds, then read again", async () => {
+    const link = `href="/games/${id}"`;
+    expect((await get("/")).html).not.toContain(link);
+    await client.query(
+      "INSERT INTO games (id, season, week, away, home, played_on) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, 2000, 1, "AAA", "BBB", "2000-01-01"],
+    );
+    expect((await get("/")).html).not.toContain(link);
+    await vi.waitFor(async () => expect((await get("/")).html).toContain(link), { timeout: 20_000, interval: 1000 });
+  }, 30_000);
 });
 
 describe("with a game that has no scores", () => {
@@ -188,11 +244,41 @@ describe("with a game that has no scores", () => {
 });
 
 describe("with the database unreachable", () => {
-  beforeAll(() => start({ DATABASE_URL: unreachable }), 60_000);
+  beforeAll(() => {
+    forgetSavedList();
+    return start({ DATABASE_URL: unreachable });
+  }, 60_000);
   afterAll(stop);
 
-  it.each(["/", game, `${game}/scoring`])("answers 500 for %s", async (path) => {
+  // Nothing here was saved: no list of games, and nobody has opened this game.
+  it.each(["/", "/games/never_opened", "/games/never_opened/scoring"])("answers 500 for %s", async (path) => {
     expect((await get(path)).status).toBe(500);
+  });
+
+  it("answers ok on /healthz", async () => {
+    const { status, body } = await get("/healthz");
+    expect(status).toBe(200);
+    expect(body).toBe("ok");
+  });
+});
+
+describe("when the database goes down after a visit", () => {
+  const paths = ["/", game, `${game}/scoring`];
+  const before = new Map<string, string>();
+  const main = (html: string) => html.match(/<main\b[\s\S]*<\/main>/)![0];
+
+  beforeAll(async () => {
+    await start();
+    for (const path of paths) before.set(path, main((await get(path)).html));
+    await stop();
+    await start({ DATABASE_URL: unreachable }); // what was saved is still on disk
+  }, 60_000);
+  afterAll(stop);
+
+  it.each(paths)("still shows %s", async (path) => {
+    const { status, html } = await get(path);
+    expect(status).toBe(200);
+    expect(main(html)).toBe(before.get(path));
   });
 });
 
@@ -202,6 +288,12 @@ describe("settings", () => {
   it("falls back to the local database without DATABASE_URL", () => {
     vi.stubEnv("DATABASE_URL", "");
     expect(databaseUrl()).toBe("postgres://gametime:local-only@127.0.0.1:5434/gametime");
+  });
+
+  it("lets the node user write to .next in the image", () => {
+    const dockerfile = readFileSync("Dockerfile", "utf8");
+    expect(dockerfile).toContain("COPY --from=build --chown=node:node /app/next-output ./.next\n");
+    expect(dockerfile).toContain("COPY --from=build --chown=node:node /app/.next/static ./.next/static\n");
   });
 
   it("turns off Cache Components and partial prefetching", () => {
