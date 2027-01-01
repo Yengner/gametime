@@ -31,3 +31,20 @@ features:
       - "src/app/games/[id]/scoring/"
     try:
       - "/games/2025_22_SEA_NE/scoring"
+
+# How much testing a file needs. Everything else depends on which features use it.
+lanes:
+  no_ship:
+    - "*.md"
+    - ".gitignore"
+    - "specs/"
+    - "src/lib/plays.test.ts"
+    - "tests/"
+  careful:
+    - ".claude/"
+    - ".github/"
+    - ".gitleaks.toml"
+    - ".gitleaksignore"
+    - "AGENTS.md"
+    - "agent/"
+    - "worker/schema.sql"
