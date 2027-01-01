@@ -31,7 +31,9 @@ features:
       - "src/app/games/[id]/scoring/"
     try:
       - "/games/2025_22_SEA_NE/scoring"
-
+  healthz:
+    entry:
+      - "src/app/healthz/"
 # How much testing a file needs. Everything else depends on which features use it.
 lanes:
   no_ship:
