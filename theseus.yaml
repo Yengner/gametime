@@ -1,5 +1,5 @@
 app: gametime
-health: "/" # answers 200 when the app works
+health: "/healthz" # answers 200 when the app works
 
 # Only ship commits that are on this branch and passed this check.
 ship:
