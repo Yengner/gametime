@@ -126,6 +126,25 @@ describe("with the database", () => {
     expect(html).not.toContain("No scores yet.");
   });
 
+  it.each(["/", game, `${game}/scoring`])("has a header and emphasizes the winner on %s", async (path) => {
+    const { html } = await get(path);
+    expect(html).toMatch(/<header\b[^>]*><a[^>]*href="\/"[^>]*>GameTime<\/a><\/header>/);
+    expect(html).toMatch(/data-winner="true"[^>]*><span[^>]*>SEA</);
+    expect(html).not.toMatch(/data-winner="true"[^>]*><span[^>]*>NE</);
+  });
+
+  it("serves its own two fonts", async () => {
+    const { body } = await get("/");
+    const fonts = new Set(body.match(/\/_next\/static\/media\/[^"\\]+\.woff2/g));
+    expect(fonts.size).toBe(2);
+    for (const font of fonts) expect((await fetch(`http://127.0.0.1:${port}${font}`)).status).toBe(200);
+  });
+
+  it("keeps quarter headings visible while scrolling", async () => {
+    const { html } = await get(game);
+    expect(html.match(/<h2[^>]*class="[^"]*\bsticky\b/g)).toHaveLength(4);
+  });
+
   it("answers 404 for the scoring page of an unknown game", async () => {
     const { status, body } = await get("/games/nope/scoring");
     expect(status).toBe(404);
@@ -164,6 +183,7 @@ describe("with a game that has no scores", () => {
     expect(status).toBe(200);
     expect(html).toContain("No scores yet.");
     expect(html).not.toMatch(/<li\b/);
+    expect(html).not.toContain("data-winner"); // 0 – 0 is a tie
   });
 });
 
