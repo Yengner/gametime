@@ -1,0 +1,26 @@
+# Once a week, open a pull request for packages that are old.
+# Small updates come together. Each big one gets its own pull request.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # let other people find the bad releases first
+    groups:
+      npm:
+        update-types: [minor, patch]
+  - package-ecosystem: gomod
+    directory: /worker
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      go:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
