@@ -30,45 +30,82 @@ type Play struct {
 	At                   *time.Time
 }
 
-// readGame finds one game in a season's CSV file.
-func readGame(r io.Reader, id string) (*Game, error) {
+// readGames reads a season's CSV file once and returns its games, or only the one
+// called only. A game with a broken row is left out and reported in broken. err
+// means the file itself can't be read.
+func readGames(r io.Reader, only string) (games []*Game, broken []brokenGame, err error) {
 	file := csv.NewReader(r)
 	header, err := file.Read()
 	if err != nil {
-		return nil, fmt.Errorf("read header: %w", err)
+		return nil, nil, fmt.Errorf("read header: %w", err)
 	}
 	column := map[string]int{}
 	for i, name := range header {
 		column[name] = i
 	}
+	idColumn, ok := column["game_id"]
+	if !ok {
+		return nil, nil, errors.New("the file has no column game_id")
+	}
 
-	game := &Game{ID: id}
+	byID := map[string]*Game{}
+	bad := map[string]bool{}
+	var order []string // ids, in the order the file first mentions them
 	for {
 		line, err := file.Read()
 		if errors.Is(err, io.EOF) {
 			break
 		}
-		if err != nil {
-			return nil, err
+		// A row with too few or too many fields only spoils its own game.
+		if err != nil && (!errors.Is(err, csv.ErrFieldCount) || idColumn >= len(line)) {
+			return nil, nil, err
 		}
-		row := row{column: column, line: line}
-		if row.text("game_id") != id {
+		id := line[idColumn]
+		if (only != "" && id != only) || bad[id] {
 			continue
 		}
-		game.Away, game.Home, game.Date = row.text("away_team"), row.text("home_team"), row.text("game_date")
-		game.Season, game.Week = row.number("season"), row.number("week")
-		game.Plays = append(game.Plays, row.play())
-		if row.err != nil {
-			return nil, fmt.Errorf("play %s: %w", row.text("play_id"), row.err)
+		game := byID[id]
+		if game == nil {
+			game = &Game{ID: id}
+			byID[id] = game
+			order = append(order, id)
+		}
+		if err == nil {
+			row := row{column: column, line: line}
+			game.Away, game.Home, game.Date = row.text("away_team"), row.text("home_team"), row.text("game_date")
+			game.Season, game.Week = row.number("season"), row.number("week")
+			game.Plays = append(game.Plays, row.play())
+			if row.err != nil {
+				err = fmt.Errorf("play %s: %w", row.text("play_id"), row.err)
+			}
+		}
+		if err != nil {
+			bad[id] = true
+			broken = append(broken, brokenGame{id, err})
 		}
 	}
-	if len(game.Plays) == 0 {
-		return nil, fmt.Errorf("no game called %s", id)
+	if len(order) == 0 {
+		if only != "" {
+			return nil, nil, fmt.Errorf("no game called %s", only)
+		}
+		return nil, nil, errors.New("the file has no games")
 	}
 
-	// The file isn't in the order things happened, and play_id isn't either.
-	slices.SortStableFunc(game.Plays, func(a, b Play) int { return cmp.Compare(a.order, b.order) })
-	return game, nil
+	for _, id := range order {
+		if bad[id] {
+			continue
+		}
+		// The file isn't in the order things happened, and play_id isn't either.
+		slices.SortStableFunc(byID[id].Plays, func(a, b Play) int { return cmp.Compare(a.order, b.order) })
+		games = append(games, byID[id])
+	}
+	return games, broken, nil
+}
+
+// brokenGame is a game that couldn't be saved, and why.
+type brokenGame struct {
+	id  string
+	err error
 }
 
 // row reads fields by name. It remembers the first problem, so callers check once.
