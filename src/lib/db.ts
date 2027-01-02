@@ -37,6 +37,12 @@ export async function findGame(id: string): Promise<Game | undefined> {
   return rows[0];
 }
 
+/** The games a team played in, newest first. */
+export async function listTeamGames(team: string): Promise<Game[]> {
+  const { rows } = await db().query<Game>(`${games} WHERE g.away = $1 OR g.home = $1 ORDER BY g.played_on DESC, g.id`, [team]);
+  return rows;
+}
+
 /** A game's plays, oldest first. */
 export async function listPlays(gameId: string): Promise<Play[]> {
   const { rows } = await db().query<Play>(
