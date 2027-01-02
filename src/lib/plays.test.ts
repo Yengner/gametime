@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanDescription, downAndDistance, groupByQuarter, quarterName, scoringPlays } from "./plays";
+import { cleanDescription, downAndDistance, groupByQuarter, quarterName, scoringPlays, weekName } from "./plays";
 
 describe("cleanDescription", () => {
   it("removes the clock and jersey numbers", () => {
@@ -51,5 +51,18 @@ describe("quarters and downs", () => {
   it("shows down and distance only when there is a down", () => {
     expect(downAndDistance({ down: 3, toGo: 4 })).toBe("3rd & 4");
     expect(downAndDistance({ down: null, toGo: 0 })).toBeNull();
+  });
+});
+
+describe("weekName", () => {
+  it("names the playoff rounds after week 18", () => {
+    expect([1, 18, 19, 20, 21, 22].map(weekName)).toEqual([
+      "Week 1",
+      "Week 18",
+      "Wild Card",
+      "Divisional round",
+      "Conference championships",
+      "Super Bowl",
+    ]);
   });
 });

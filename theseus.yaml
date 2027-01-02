@@ -55,5 +55,10 @@ features:
   teams:
     entry:
       - "src/app/teams/"
-    try:
+    try: # visited before each release
       - "/teams/SEA"
+  weeks:
+    entry:
+      - "src/app/weeks/"
+    try:
+      - "/weeks/2025/22"
