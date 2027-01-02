@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findGame, listPlays } from "../../../lib/db";
-import { cleanDescription, downAndDistance, groupByQuarter, quarterName, scoringPlays } from "../../../lib/plays";
+import { cleanDescription, downAndDistance, groupByQuarter, quarterName, scoringPlays, weekName } from "../../../lib/plays";
 import { Scoreboard } from "../../scoreboard";
 
 export const revalidate = 10; // many visits within 10 seconds share one saved page
@@ -21,8 +21,11 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
 
   return (
     <>
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-lime-300">
-        ← All games
+      <Link
+        href={`/weeks/${game.season}/${game.week}`}
+        className="inline-flex min-h-11 items-center text-sm font-medium text-lime-300"
+      >
+        {`← ${weekName(game.week)}`}
       </Link>
       <h1 className="sr-only">{`${game.away} ${game.awayScore} – ${game.homeScore} ${game.home}`}</h1>
       <div className="my-3 rounded-xl border border-slate-800 bg-slate-900 p-5">

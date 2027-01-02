@@ -53,3 +53,9 @@ export function downAndDistance({ down, toGo }: Pick<Play, "down" | "toGo">): st
   const ordinal = ["1st", "2nd", "3rd", "4th"][down - 1];
   return `${ordinal} & ${toGo}`;
 }
+
+/** "Week 15", or the playoff round after week 18. */
+export function weekName(week: number): string {
+  const rounds: Record<number, string> = { 19: "Wild Card", 20: "Divisional round", 21: "Conference championships", 22: "Super Bowl" };
+  return rounds[week] ?? `Week ${week}`;
+}
