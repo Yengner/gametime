@@ -1,5 +1,5 @@
 // Builds the app, runs it and asks it for pages. The database must hold 2025_22_SEA_NE:
-// cd worker && go run .
+// cd worker && go run . -file testdata/super_bowl.csv.gz
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
 import { Client } from "pg";
