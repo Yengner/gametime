@@ -158,7 +158,7 @@ describe("with the database", () => {
     expect(body).toContain("Page not found");
   });
 
-  it.each([game, `${game}/scoring`])("saves %s for 10 seconds", async (path) => {
+  it.each([game, `${game}/scoring`, "/teams/SEA"])("saves %s for 10 seconds", async (path) => {
     await get(path);
     const { headers } = await get(path);
     expect(headers.get("x-nextjs-cache")).toBe("HIT");
@@ -168,6 +168,41 @@ describe("with the database", () => {
   it("makes the home page on every visit", async () => {
     const { headers } = await get("/");
     expect(headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("shows SEA's one game as won, with a link", async () => {
+    const { status, html } = await get("/teams/SEA");
+    expect(status).toBe(200);
+    expect(html).toMatch(/<h1[^>]*>SEA<\/h1>/);
+    const rows = html.match(/<li\b[\s\S]*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain(`href="${game}"`);
+    expect(rows[0]).toContain(">NE<");
+    expect(rows[0]).toContain(">Won 29 – 13<");
+  });
+
+  it("shows the same game as lost for NE", async () => {
+    const { html } = await get("/teams/NE");
+    expect(html).toMatch(/<h1[^>]*>NE<\/h1>/);
+    expect(html).toContain(`href="${game}"`);
+    expect(html).toContain(">SEA<");
+    expect(html).toContain(">Lost 13 – 29<");
+  });
+
+  it("links the game page to both teams, between the scoreboard and the scoring link", async () => {
+    const { html } = await get(game);
+    const under = html.slice(html.indexOf("data-winner"), html.indexOf("Scoring plays"));
+    expect(under).toMatch(/<a[^>]*href="\/teams\/SEA"/);
+    expect(under).toMatch(/<a[^>]*href="\/teams\/NE"/);
+  });
+
+  it("answers 404 for a team with no games, and for small letters", async () => {
+    expect((await get("/teams/SEA")).status).toBe(200); // saved, and must not answer for "sea"
+    for (const path of ["/teams/nope", "/teams/sea"]) {
+      const { status, body } = await get(path);
+      expect(status).toBe(404);
+      expect(body).toContain("Page not found");
+    }
   });
 
   it("answers ok on /healthz", async () => {
@@ -243,6 +278,49 @@ describe("with a game that has no scores", () => {
   });
 });
 
+describe("with a team that has two games", () => {
+  const ids = ["test_team_old", "test_team_new"];
+  const client = new Client({ connectionString: databaseUrl() });
+  const remove = () => client.query("DELETE FROM games WHERE id = ANY($1)", [ids]); // and their plays
+
+  beforeAll(async () => {
+    await client.connect();
+    await remove(); // in case an earlier run was stopped halfway
+    // TTA is away and loses the old game, then is at home and ties the new one.
+    for (const [id, away, home, playedOn, awayScore, homeScore] of [
+      [ids[0], "TTA", "TTB", "2000-01-01", 3, 7],
+      [ids[1], "TTC", "TTA", "2001-01-01", 10, 10],
+    ]) {
+      await client.query(
+        "INSERT INTO games (id, season, week, away, home, played_on) VALUES ($1, $2, $3, $4, $5, $6)",
+        [id, 2000, 1, away, home, playedOn],
+      );
+      await client.query(
+        `INSERT INTO plays (game_id, seq, quarter, clock, to_go, spot, kind, away_score, home_score, description)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [id, 1, 4, "0:00", 0, "", "", awayScore, homeScore, "END GAME"],
+      );
+    }
+    await start();
+  }, 60_000);
+
+  afterAll(async () => {
+    await stop();
+    await remove();
+    await client.end();
+  });
+
+  it("lists them newest first, with the team's score first", async () => {
+    const { html } = await get("/teams/TTA");
+    const rows = html.match(/<li\b[\s\S]*?<\/li>/g) ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain(">TTC<");
+    expect(rows[0]).toContain(">Tied 10 – 10<");
+    expect(rows[1]).toContain(">TTB<");
+    expect(rows[1]).toContain(">Lost 3 – 7<");
+  });
+});
+
 describe("with the database unreachable", () => {
   beforeAll(() => {
     forgetSavedList();
@@ -251,7 +329,7 @@ describe("with the database unreachable", () => {
   afterAll(stop);
 
   // Nothing here was saved: no list of games, and nobody has opened this game.
-  it.each(["/", "/games/never_opened", "/games/never_opened/scoring"])("answers 500 for %s", async (path) => {
+  it.each(["/", "/games/never_opened", "/games/never_opened/scoring", "/teams/never_opened"])("answers 500 for %s", async (path) => {
     expect((await get(path)).status).toBe(500);
   });
 
@@ -263,7 +341,7 @@ describe("with the database unreachable", () => {
 });
 
 describe("when the database goes down after a visit", () => {
-  const paths = ["/", game, `${game}/scoring`];
+  const paths = ["/", game, `${game}/scoring`, "/teams/SEA"];
   const before = new Map<string, string>();
   const main = (html: string) => html.match(/<main\b[\s\S]*<\/main>/)![0];
 

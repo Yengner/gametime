@@ -28,6 +28,13 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
       <div className="my-3 rounded-xl border border-slate-800 bg-slate-900 p-5">
         <Scoreboard game={game} />
       </div>
+      <p className="mb-3 flex justify-between px-5">
+        {[game.away, game.home].map((team) => (
+          <Link key={team} href={`/teams/${team}`} className="inline-flex min-h-11 items-center text-sm font-medium text-lime-300">
+            {`${team} games`}
+          </Link>
+        ))}
+      </p>
       <p className="text-center">
         <Link
           href={`/games/${id}/scoring`}
