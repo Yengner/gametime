@@ -1,39 +1,17 @@
 app: gametime
 health: "/healthz" # answers 200 when the app works
 
-# Only ship commits that are on this branch and passed this check.
-ship:
-  branch: "main"
-  check: "check"
-
-# How imports map to folders.
-aliases:
-  "@/": "src/"
-
+# The app gets these when it starts.
 run:
   env_file: ".env.run"
   args:
     - DATABASE_URL
 
-# Each feature can be rolled back by itself.
-# To join or rename them: theseus merge <into> <from>...
-features:
-  games:
-    entry:
-      - "src/app/games/"
-    try:
-      - "/games/2025_22_SEA_NE"
-  home:
-    entry:
-      - "src/app/page.tsx"
-  scoring:
-    entry:
-      - "src/app/games/[id]/scoring/"
-    try:
-      - "/games/2025_22_SEA_NE/scoring"
-  healthz:
-    entry:
-      - "src/app/healthz/"
+# Only ship commits that are on this branch and passed this check.
+ship:
+  branch: "main"
+  check: "check"
+
 # How much testing a file needs. Everything else depends on which features use it.
 lanes:
   no_ship:
@@ -50,3 +28,32 @@ lanes:
     - "AGENTS.md"
     - "agent/"
     - "worker/schema.sql"
+
+# How imports map to folders.
+aliases:
+  "@/": "src/"
+
+# Each feature can be rolled back by itself.
+# To join or rename them: theseus merge <into> <from>...
+features:
+  games:
+    entry:
+      - "src/app/games/"
+    try: # visited before each release
+      - "/games/2025_22_SEA_NE"
+  healthz:
+    entry:
+      - "src/app/healthz/"
+  home:
+    entry:
+      - "src/app/page.tsx"
+  scoring:
+    entry:
+      - "src/app/games/[id]/scoring/"
+    try: # visited before each release
+      - "/games/2025_22_SEA_NE/scoring"
+  teams:
+    entry:
+      - "src/app/teams/"
+    try:
+      - "/teams/SEA"
